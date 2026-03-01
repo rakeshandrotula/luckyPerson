@@ -39,9 +39,36 @@ const closeModalBtn = document.getElementById('closeModal');
 const spinAgainBtn = document.getElementById('spinAgainBtn');
 const removeWinnerBtn = document.getElementById('removeWinnerBtn');
 
+// Share Modal Elements
+const shareListBtn = document.getElementById('shareListBtn');
+const shareModal = document.getElementById('shareModal');
+const closeShareModalBtn = document.getElementById('closeShareModal');
+const shareUrlInput = document.getElementById('shareUrlInput');
+const copyShareUrlBtn = document.getElementById('copyShareUrlBtn');
+const shareWhatsapp = document.getElementById('shareWhatsapp');
+const shareTwitter = document.getElementById('shareTwitter');
+const shareLinkedin = document.getElementById('shareLinkedin');
+const shareEmail = document.getElementById('shareEmail');
+
+// --- Firebase Initialization ---
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDoc, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCYcFri_xqx6eJCLkSsuI_-gkU-0Kf1o3M",
+    authDomain: "lucky-person-e5a50.firebaseapp.com",
+    projectId: "lucky-person-e5a50",
+    storageBucket: "lucky-person-e5a50.firebasestorage.app",
+    messagingSenderId: "46546109056",
+    appId: "1:46546109056:web:26f1725440c9c99ddadc65"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
 // --- Initialization ---
-function init() {
-    loadEntries();
+async function init() {
+    await checkUrlForId(); // Load from Firebase if URL has ID
     resizeCanvas();
     window.addEventListener('resize', () => {
         resizeCanvas();
@@ -71,6 +98,16 @@ function init() {
     spinAgainBtn.addEventListener('click', hideModal);
     removeWinnerBtn.addEventListener('click', removeWinnerAndClose);
 
+    // Share feature listeners
+    if (shareListBtn) shareListBtn.addEventListener('click', openShareModal);
+    if (closeShareModalBtn) closeShareModalBtn.addEventListener('click', hideShareModal);
+    if (copyShareUrlBtn) copyShareUrlBtn.addEventListener('click', copyShareUrl);
+
+    if (shareWhatsapp) shareWhatsapp.addEventListener('click', () => shareToNetwork('whatsapp'));
+    if (shareTwitter) shareTwitter.addEventListener('click', () => shareToNetwork('twitter'));
+    if (shareLinkedin) shareLinkedin.addEventListener('click', () => shareToNetwork('linkedin'));
+    if (shareEmail) shareEmail.addEventListener('click', () => shareToNetwork('email'));
+
     drawWheel();
 }
 
@@ -98,6 +135,35 @@ function updateThemeIcon() {
 }
 
 // --- Data Management ---
+async function checkUrlForId() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const id = urlParams.get('id');
+
+    if (id) {
+        try {
+            const docRef = doc(db, "shared_lists", id);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                entries = docSnap.data().names;
+                namesInput.value = entries.join('\n');
+                updateUI();
+                return; // Successfully loaded from Firebase
+            } else {
+                alert("Shared list not found or expired. Loading your saved local list instead.");
+                // Remove ID from URL since it's invalid
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        } catch (error) {
+            console.error("Error fetching shared list:", error);
+            alert("Could not load shared list. Loading your saved local list instead.");
+        }
+    }
+
+    // Default to local storage if no ID or loading failed
+    loadEntries();
+}
+
 function loadEntries() {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
@@ -114,6 +180,11 @@ function loadEntries() {
 
 function saveEntries() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    // Clear the ?id= parameter if the user modifies an imported list
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('id')) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
     updateUI();
 }
 
@@ -322,6 +393,96 @@ function removeWinnerAndClose() {
         drawWheel();
     }
     hideModal();
+}
+
+// --- Share Feature ---
+async function openShareModal() {
+    if (entries.length < 2) {
+        alert("Add at least 2 names before sharing.");
+        return;
+    }
+
+    // Show loading text in inputs/buttons
+    shareListBtn.disabled = true;
+    shareListBtn.textContent = 'Generating Link...';
+
+    try {
+        // Generate a short ID (6 characters)
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let shortId = '';
+        for (let i = 0; i < 6; i++) {
+            shortId += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+
+        // Save to Firebase using the custom short ID
+        const docRef = doc(db, "shared_lists", shortId);
+        await setDoc(docRef, {
+            names: entries,
+            createdAt: new Date()
+        });
+
+        // Construct standard URL
+        const shareUrl = `${window.location.origin}${window.location.pathname}?id=${shortId}`;
+
+        // Show modal and update input
+        shareUrlInput.value = shareUrl;
+        shareModal.classList.remove('hidden');
+
+    } catch (e) {
+        console.error("Error adding document: ", e);
+        alert("Failed to share list. Please try again.");
+    } finally {
+        shareListBtn.disabled = false;
+        shareListBtn.innerHTML = `
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/>
+            </svg>
+            Share List`;
+    }
+}
+
+function hideShareModal() {
+    shareModal.classList.add('hidden');
+    copyShareUrlBtn.textContent = 'Copy';
+}
+
+function copyShareUrl() {
+    shareUrlInput.select();
+    shareUrlInput.setSelectionRange(0, 99999); /* For mobile devices */
+
+    navigator.clipboard.writeText(shareUrlInput.value).then(() => {
+        copyShareUrlBtn.textContent = 'Copied!';
+        setTimeout(() => {
+            copyShareUrlBtn.textContent = 'Copy';
+        }, 2000);
+    }).catch(err => {
+        console.error('Failed to copy text: ', err);
+    });
+}
+
+function shareToNetwork(network) {
+    const url = encodeURIComponent(shareUrlInput.value);
+    const text = encodeURIComponent("Check out this list on the Lucky Person Picker! Spin the wheel to pick a winner.");
+    let shareLink = "";
+
+    switch (network) {
+        case 'whatsapp':
+            shareLink = `https://api.whatsapp.com/send?text=${text}%0A${url}`;
+            break;
+        case 'twitter':
+            shareLink = `https://twitter.com/intent/tweet?text=${text}&url=${url}`;
+            break;
+        case 'linkedin':
+            shareLink = `https://www.linkedin.com/sharing/share-offsite/?url=${url}`;
+            break;
+        case 'email':
+            shareLink = `mailto:?subject=Lucky Person Picker List&body=${text}%0A%0A${url}`;
+            break;
+    }
+
+    if (shareLink) {
+        window.open(shareLink, '_blank', 'width=600,height=400');
+    }
 }
 
 function fireConfetti() {

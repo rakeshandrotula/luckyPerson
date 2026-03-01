@@ -7,7 +7,7 @@
     <meta name="description"
         content="A premium, free random name picker wheel. Enter names, spin the wheel, and pick a lucky winner with smooth animations and confetti effects. Perfect for raffles, contests, and decision making.">
     <meta name="keywords"
-        content="random name picker, wheel of names, lucky draw, spinner wheel, random generator, raffle picker, contest winner, experian colors">
+        content="lucky person, random name picker, wheel of names, lucky draw, spinner wheel, random generator, raffle picker, contest winner, spin wheel, spinner, decision maker, random wheel, fortune wheel, name generator, randomizer">
     <meta name="author" content="Rakesh Androtula">
     <meta name="robots" content="index, follow">
 
@@ -81,7 +81,7 @@
 
             <div class="input-group">
                 <label for="namesInput">Names List</label>
-                <div class="input-actions">
+                <div class="input-actions" style="display: flex; gap: 0.5rem; justify-content: flex-end;">
                     <button id="shuffleBtn" class="secondary-btn" title="Shuffle Names">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2">
@@ -95,6 +95,14 @@
                             <path d="M3 6h18M6 12h12M9 18h6" />
                         </svg>
                         Sort
+                    </button>
+                    <button id="shareListBtn" class="primary-btn" title="Save List"
+                        style="padding: 0.5rem 0.75rem; font-size: 0.875rem; width: auto; border-radius: var(--radius-md); display: flex; align-items: center; gap: 0.25rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13" />
+                        </svg>
+                        Save
                     </button>
                 </div>
                 <textarea id="namesInput" placeholder="Enter names here, separated by new lines..."></textarea>
@@ -123,7 +131,35 @@
         <div class="confetti-container" id="confettiDetails"></div>
     </div>
 
-    <script src="script.js"></script>
+    <!-- Share Modal -->
+    <div id="shareModal" class="modal hidden">
+        <div class="modal-content">
+            <button class="close-modal" id="closeShareModal">&times;</button>
+            <h2>Save this List</h2>
+            <p style="margin-bottom: 1rem; color: var(--text-muted); font-size: 0.9rem;">Anyone with this link can view
+                and spin this exact list of names.</p>
+
+            <div class="share-url-container" style="display: flex; gap: 0.5rem; margin-bottom: 2rem;">
+                <input type="text" id="shareUrlInput" readonly
+                    style="flex: 1; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--secondary-bg); color: var(--text-main); font-family: var(--font-family);">
+                <button id="copyShareUrlBtn" class="primary-btn"
+                    style="width: auto; padding: 0.75rem 1rem; font-size: 1rem;">Copy</button>
+            </div>
+
+            <div class="social-share-buttons"
+                style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                <button id="shareWhatsapp" class="secondary-btn"
+                    style="flex: 1; justify-content: center;">WhatsApp</button>
+                <button id="shareTwitter" class="secondary-btn" style="flex: 1; justify-content: center;">X
+                    (Twitter)</button>
+                <button id="shareLinkedin" class="secondary-btn"
+                    style="flex: 1; justify-content: center;">LinkedIn</button>
+                <button id="shareEmail" class="secondary-btn" style="flex: 1; justify-content: center;">Email</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="script.js"></script>
 </body>
 
 </html>
